@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<h1>Products</h1>
+<p><a class="button" href="/admin/products/new">New product</a></p>
+{% if products %}
+<table>
+  <thead>
+    <tr>
+      <th class="num">Sort</th>
+      <th>Name</th>
+      <th>Category</th>
+      <th class="num">Price</th>
+      <th>Barcodes</th>
+      <th>Sold at</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for product in products %}
+    <tr{% if not product.active %} class="inactive"{% endif %}>
+      <td class="num">{{ product.sort }}</td>
+      <td>{{ product.name }} <span class="muted">({{ product.id }})</span>{% if not product.active %} · inactive{% endif %}</td>
+      <td>{{ product.category }}</td>
+      <td class="num">{{ product.price_cents|euros }} €</td>
+      <td>{{ product.barcodes|join(", ") }}</td>
+      <td>
+        {%- for location_id in product.location_ids -%}
+        {{ location_names.get(location_id, location_id) }}{% if not loop.last %}, {% endif %}
+        {%- else -%}
+        everywhere
+        {%- endfor -%}
+      </td>
+      <td><a href="/admin/products/{{ product.id }}/edit">Edit</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No products yet.</p>
+{% endif %}
+{% endblock %}

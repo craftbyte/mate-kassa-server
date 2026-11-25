@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.hypothesis/
+dist/
+build/
+*.egg-info/
+
+# local databases and secrets
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+.env

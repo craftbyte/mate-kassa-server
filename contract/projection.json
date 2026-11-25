@@ -1,0 +1,116 @@
+{
+  "description": "One event set and the projection every node must derive from it (spec 2.4), in any arrival order. Events are listed in one possible arrival order; each device's events are in device_seq order, so the list can also be pushed as it is.",
+  "accounts": {
+    "ana_first": "01930000-0000-7000-8000-00000000a001",
+    "ana_second": "01930000-0000-7000-8000-00000000a002",
+    "never_created": "01930000-0000-7000-8000-00000000a003",
+    "miha": "01930000-0000-7000-8000-00000000a004"
+  },
+  "events": [
+    {"id": "01930001-0000-7000-8000-000000000001", "device_id": "till-a", "device_seq": 1, "location_id": "kitchen", "created_at": "2026-11-25T10:00:01.000Z", "type": "account_created", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"name": "ana"}},
+    {"id": "01930001-0000-7000-8000-000000000002", "device_id": "till-a", "device_seq": 2, "location_id": "kitchen", "created_at": "2026-11-25T10:00:02.000Z", "type": "account_created", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"name": "ana"}},
+    {"id": "01930001-0000-7000-8000-000000000003", "device_id": "till-a", "device_seq": 3, "location_id": "kitchen", "created_at": "2026-11-25T10:00:03.000Z", "type": "topup", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 2000,
+     "payload": {"method": "cash", "amount_cents": 2000}},
+    {"id": "01930001-0000-7000-8000-000000000004", "device_id": "till-a", "device_seq": 4, "location_id": "kitchen", "created_at": "2026-11-25T10:00:04.000Z", "type": "sale", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": -500,
+     "payload": {"payment": "balance", "total_cents": 500, "items": [{"product_id": "cola-05", "name": "Cola 0.5 l", "qty": 2, "unit_price_cents": 250}]}},
+    {"id": "01930001-0000-7000-8000-000000000020", "device_id": "till-b", "device_seq": 1, "location_id": "workshop", "created_at": "2026-11-25T10:00:20.000Z", "type": "void", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000005", "reason": "wrong item"}},
+    {"id": "01930001-0000-7000-8000-000000000005", "device_id": "till-a", "device_seq": 5, "location_id": "kitchen", "created_at": "2026-11-25T10:00:05.000Z", "type": "sale", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": -300,
+     "payload": {"payment": "balance", "total_cents": 300, "items": [{"product_id": "mate-05", "name": "Mate 0.5 l", "qty": 1, "unit_price_cents": 300}]}},
+    {"id": "01930001-0000-7000-8000-000000000021", "device_id": "till-b", "device_seq": 2, "location_id": "workshop", "created_at": "2026-11-25T10:00:21.000Z", "type": "void", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000005"}},
+    {"id": "01930001-0000-7000-8000-000000000006", "device_id": "till-a", "device_seq": 6, "location_id": "kitchen", "created_at": "2026-11-25T10:00:06.000Z", "type": "sale", "account_id": null, "amount": 0,
+     "payload": {"payment": "cash", "total_cents": 250, "items": [{"product_id": "cola-05", "name": "Cola 0.5 l", "qty": 1, "unit_price_cents": 250}]}},
+    {"id": "01930001-0000-7000-8000-000000000022", "device_id": "till-b", "device_seq": 3, "location_id": "workshop", "created_at": "2026-11-25T10:00:22.000Z", "type": "void", "account_id": null, "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000006"}},
+    {"id": "01930001-0000-7000-8000-000000000007", "device_id": "till-a", "device_seq": 7, "location_id": "kitchen", "created_at": "2026-11-25T10:00:07.000Z", "type": "pin_set", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"pin_hash": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$Zmlyc3RwaW5maXJzdHBpbmZpcnN0cGluZmlyc3RwaW5maXJzdA"}},
+    {"id": "01930001-0000-7000-8000-000000000008", "device_id": "till-a", "device_seq": 8, "location_id": "kitchen", "created_at": "2026-11-25T10:00:08.000Z", "type": "topup", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 1000,
+     "payload": {"method": "bank", "amount_cents": 1000, "reference": "SI1119-86"}},
+    {"id": "01930001-0000-7000-8000-000000000009", "device_id": "till-a", "device_seq": 9, "location_id": "kitchen", "created_at": "2026-11-25T10:00:09.000Z", "type": "sale", "account_id": "01930000-0000-7000-8000-00000000a003", "amount": -700,
+     "payload": {"payment": "balance", "total_cents": 700, "items": [{"product_id": "not-in-the-catalogue", "name": "Mystery", "qty": 1, "unit_price_cents": 200}, {"product_id": null, "name": "Custom", "qty": 1, "unit_price_cents": 500}]}},
+    {"id": "01930001-0000-7000-8000-000000000010", "device_id": "till-a", "device_seq": 10, "location_id": "kitchen", "created_at": "2026-11-25T10:00:10.000Z", "type": "door_opened", "account_id": null, "amount": 0,
+     "payload": {"door": "front"}},
+    {"id": "01930001-0000-7000-8000-000000000011", "device_id": "till-a", "device_seq": 11, "location_id": "kitchen", "created_at": "2026-11-25T10:00:11.000Z", "type": "bonus", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 100,
+     "payload": {"why": "a type this version does not know, with an amount"}},
+    {"id": "01930001-0000-7000-8000-000000000012", "device_id": "till-a", "device_seq": 12, "location_id": "kitchen", "created_at": "2026-11-25T10:00:12.000Z", "type": "sale", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": -150,
+     "payload": {"payment": "balance", "total_cents": 150, "loyalty_points": 3, "items": [{"product_id": "tea", "name": "Tea", "qty": 1, "unit_price_cents": 150, "note": "extra hot"}]}},
+    {"id": "01930001-0000-7000-8000-000000000023", "device_id": "till-b", "device_seq": 4, "location_id": "workshop", "created_at": "2026-11-25T10:00:23.000Z", "type": "void", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000030", "reason": "arrives before its target"}},
+    {"id": "01930001-0000-7000-8000-000000000024", "device_id": "till-b", "device_seq": 5, "location_id": "workshop", "created_at": "2026-11-25T10:00:24.000Z", "type": "void", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000007", "reason": "targets a pin_set, which cannot be voided"}},
+    {"id": "01930001-0000-7000-8000-000000000025", "device_id": "till-b", "device_seq": 6, "location_id": "workshop", "created_at": "2026-11-25T10:00:25.000Z", "type": "void", "account_id": null, "amount": 0,
+     "payload": {"target_id": "01930001-0000-7000-8000-000000000099", "reason": "its target never arrives"}},
+    {"id": "01930001-0000-7000-8000-000000000026", "device_id": "till-b", "device_seq": 7, "location_id": "workshop", "created_at": "2026-11-25T10:00:26.000Z", "type": "pin_set", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"pin_hash": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$c2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGlu"}},
+    {"id": "01930001-0000-7000-8000-000000000027", "device_id": "till-b", "device_seq": 8, "location_id": "workshop", "created_at": "2026-11-25T10:00:27.000Z", "type": "account_created", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
+     "payload": {"name": "miha"}},
+    {"id": "01930001-0000-7000-8000-000000000028", "device_id": "till-b", "device_seq": 9, "location_id": "workshop", "created_at": "2026-11-25T10:00:28.000Z", "type": "account_updated", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
+     "payload": {"active": false}},
+    {"id": "01930001-0000-7000-8000-000000000029", "device_id": "till-b", "device_seq": 10, "location_id": "workshop", "created_at": "2026-11-25T10:00:29.000Z", "type": "account_updated", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
+     "payload": {"name": "miha.k"}},
+    {"id": "01930001-0000-7000-8000-000000000015", "device_id": "till-b", "device_seq": 11, "location_id": "workshop", "created_at": "2026-11-25T10:00:15.000Z", "type": "account_updated", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
+     "payload": {"name": "stari", "active": true}},
+    {"id": "01930001-0000-7000-8000-000000000032", "device_id": "till-b", "device_seq": 12, "location_id": "workshop", "created_at": "2026-11-25T10:00:32.000Z", "type": "pin_set", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"pin_hash": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$dGhpcmRwaW50aGlyZHBpbnRoaXJkcGludGhpcmRwaW50aGlyZA"}},
+    {"id": "01930001-0000-7000-8000-000000000033", "device_id": "till-b", "device_seq": 13, "location_id": "workshop", "created_at": "2026-11-25T10:00:33.000Z", "type": "pin_set", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"pin_hash": null}},
+    {"id": "01930001-0000-7000-8000-000000000030", "device_id": "server", "device_seq": 1, "location_id": null, "created_at": "2026-11-25T10:00:30.000Z", "type": "adjustment", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": -400,
+     "payload": {"note": "correction"}},
+    {"id": "01930001-0000-7000-8000-000000000034", "device_id": "server", "device_seq": 2, "location_id": null, "created_at": "2026-11-25T10:00:34.000Z", "type": "topup", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 1500,
+     "payload": {"method": "cash", "amount_cents": 1500}}
+  ],
+  "expected": {
+    "accounts": [
+      {
+        "account_id": "01930000-0000-7000-8000-00000000a001",
+        "name": "ana",
+        "shown_name": "ana",
+        "active": true,
+        "balance_cents": 1500,
+        "pin_hash": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$c2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGlu",
+        "why": "Top-up 2000, sale -500; the sale of -300 is voided (twice, counted once). The void of the pin_set is ignored. The second pin_set has the greater id."
+      },
+      {
+        "account_id": "01930000-0000-7000-8000-00000000a002",
+        "name": "ana",
+        "shown_name": "ana#2",
+        "active": true,
+        "balance_cents": 950,
+        "pin_hash": null,
+        "why": "Same username as a001, greater account_id, so shown as ana#2. Top-up 1000, unknown type +100, sale -150; the adjustment of -400 is voided by a void that arrived first. The newest pin_set removes the PIN."
+      },
+      {
+        "account_id": "01930000-0000-7000-8000-00000000a003",
+        "name": null,
+        "shown_name": null,
+        "active": true,
+        "balance_cents": -700,
+        "pin_hash": null,
+        "why": "Missing account: it has a sale but no account_created. It still has a balance and is displayed as \"Unknown account\"."
+      },
+      {
+        "account_id": "01930000-0000-7000-8000-00000000a004",
+        "name": "miha.k",
+        "shown_name": "miha.k",
+        "active": false,
+        "balance_cents": 1500,
+        "pin_hash": null,
+        "why": "name comes from update ...29 and active from update ...28; update ...15 sets both but has a smaller id, although it arrived last."
+      }
+    ],
+    "voided": [
+      "01930001-0000-7000-8000-000000000005",
+      "01930001-0000-7000-8000-000000000006",
+      "01930001-0000-7000-8000-000000000030"
+    ],
+    "stored_pin_hashes": {
+      "01930001-0000-7000-8000-000000000007": null,
+      "01930001-0000-7000-8000-000000000026": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$c2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGlu",
+      "01930001-0000-7000-8000-000000000032": null,
+      "01930001-0000-7000-8000-000000000033": null
+    }
+  }
+}

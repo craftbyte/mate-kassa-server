@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+{{ error_message(error) }}
+<form method="get" action="/admin/accounts" class="row">
+  <input type="search" name="q" value="{{ q }}" placeholder="Username" aria-label="Search by username">
+  <select name="sort" aria-label="Sort by">
+    <option value="balance"{% if sort == "balance" %} selected{% endif %}>Lowest balance first</option>
+    <option value="-balance"{% if sort == "-balance" %} selected{% endif %}>Highest balance first</option>
+    <option value="name"{% if sort == "name" %} selected{% endif %}>By username</option>
+  </select>
+  <button type="submit">Search</button>
+</form>
+
+{% if accounts %}
+<table>
+  <thead>
+    <tr>
+      <th>Username</th>
+      <th class="num">Balance</th>
+      <th>PIN set</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for account in accounts %}
+    <tr{% if not account.active %} class="inactive"{% endif %}>
+      <td><a href="/admin/accounts/{{ account.account_id }}">{{ account.shown_name or "Unknown account" }}</a></td>
+      <td class="num{% if account.balance_cents < 0 %} negative{% endif %}">{{ account.balance_cents|euros }} €</td>
+      <td>{{ "yes" if account.has_pin else "no" }}</td>
+      <td>{{ "active" if account.active else "inactive" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No accounts found.</p>
+{% endif %}
+
+<h2>New account</h2>
+<form method="post" action="/admin/accounts" class="stack narrow">
+  {{ csrf_input(request) }}
+  <label>Username
+    <input type="text" name="name" value="{{ entered_name }}" required minlength="2" maxlength="24">
+  </label>
+  <div><button type="submit">Create</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Hackspace Till server: nightly database backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+# Run at the next boot if the machine was off at 03:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

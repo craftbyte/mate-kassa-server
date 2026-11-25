@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{{ error_message(error) }}
+{% if saved %}
+<p class="notice">Saved. Tills pick the change up with their next snapshot.</p>
+{% endif %}
+
+<h2>Top-up presets</h2>
+<form method="post" action="/admin/settings/presets" class="stack narrow">
+  {{ csrf_input(request) }}
+  <label>Amounts (€)
+    <input type="text" name="presets" value="{{ presets }}" placeholder="5.00 10.00 20.00 50.00">
+    <span class="muted hint">Separated by spaces.</span>
+  </label>
+  <div><button type="submit">Save presets</button></div>
+</form>
+
+<h2>Bank top-ups</h2>
+<form method="post" action="/admin/settings/bank" class="stack narrow">
+  {{ csrf_input(request) }}
+  <label class="check">
+    <input type="checkbox" name="enabled" value="1"{% if bank_enabled %} checked{% endif %}>
+    Bank top-ups enabled
+  </label>
+  <span class="muted hint">When this is off, tills offer no bank top-up and the details below are not kept.</span>
+  <label>Recipient name
+    <input type="text" name="recipient_name" value="{{ bank.recipient_name if bank }}">
+  </label>
+  <label>Recipient street
+    <input type="text" name="recipient_street" value="{{ bank.recipient_street if bank }}">
+  </label>
+  <label>Recipient postcode and city
+    <input type="text" name="recipient_city" value="{{ bank.recipient_city if bank }}">
+  </label>
+  <label>IBAN
+    <input type="text" name="iban" value="{{ bank.iban if bank }}" placeholder="SI56 …">
+  </label>
+  <label>Purpose code
+    <input type="text" name="purpose_code" value="{{ bank.purpose_code if bank else 'OTHR' }}" maxlength="4">
+  </label>
+  <label>Purpose text
+    <input type="text" name="purpose_text" value="{{ bank.purpose_text if bank else 'Top-up {name}' }}">
+    <span class="muted hint">{name} is replaced by the member's username.</span>
+  </label>
+  <div><button type="submit">Save bank details</button></div>
+</form>
+{% endblock %}

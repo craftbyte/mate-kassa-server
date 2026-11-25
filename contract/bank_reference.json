@@ -1,0 +1,19 @@
+{
+  "description": "Reference vectors for the bank top-up reference of spec 2.6 (ZBS model SI11). A check digit is modulus 11 over the digits before it: weights start at 2 on the right and rise by 1 towards the left; the check digit is 11 minus (sum mod 11), or 0 when that gives 10 or 11.",
+  "check_digits": [
+    {"digits": "12", "check_digit": 4, "with_check_digit": "124"},
+    {"digits": "4711", "check_digit": 2, "with_check_digit": "47112"},
+    {"digits": "123456", "check_digit": 0, "with_check_digit": "1234560", "note": "sum 77, remainder 0, 11 - 0 = 11 gives 0"},
+    {"digits": "5", "check_digit": 1, "with_check_digit": "51", "note": "sum 10, remainder 10, 11 - 10 = 1"},
+    {"digits": "6", "check_digit": 0, "with_check_digit": "60", "note": "sum 12, remainder 1, 11 - 1 = 10 gives 0"},
+    {"digits": "1", "check_digit": 9, "with_check_digit": "19"},
+    {"digits": "8", "check_digit": 6, "with_check_digit": "86"},
+    {"digits": "99999999999", "check_digit": 0, "with_check_digit": "999999999990", "note": "the longest number: 11 digits plus the check digit; sum 693, remainder 0, 11 - 0 = 11 gives 0"}
+  ],
+  "references": [
+    {"device_no": 12, "device_seq": 4711, "reference": "SI11124-47112"},
+    {"device_no": 1, "device_seq": 8, "reference": "SI1119-86"},
+    {"device_no": 1, "device_seq": 1, "reference": "SI1119-19"},
+    {"device_no": 3, "device_seq": 123456, "reference": "SI1135-1234560"}
+  ]
+}

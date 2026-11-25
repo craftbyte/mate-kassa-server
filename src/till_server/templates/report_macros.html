@@ -1,0 +1,29 @@
+{#- Shared pieces of the report pages. -#}
+
+{% macro problem_notice(problem) %}
+{% if problem %}
+<p class="error">
+  {%- if problem == "invalid_date" %}Enter dates as YYYY-MM-DD, between the years 2000 and 2999.
+  {%- elif problem == "from_after_to" %}The first day must not be after the last day.
+  {%- elif problem == "invalid_group" %}Group by day, week or month.
+  {%- else %}The report could not be made from these values.
+  {%- endif -%}
+</p>
+{% endif %}
+{% endmacro %}
+
+{% macro range_fields(form) %}
+<label>From <input type="date" name="from" value="{{ form.get("from", "") }}"></label>
+<label>To <input type="date" name="to" value="{{ form.get("to", "") }}"></label>
+{% endmacro %}
+
+{% macro downloads(name, query="") %}
+<p>
+  <a href="/admin/reports/{{ name }}.csv{% if query %}?{{ query }}{% endif %}">Download CSV</a> ·
+  <a href="/admin/api/reports/{{ name }}{% if query %}?{{ query }}{% endif %}">JSON</a>
+</p>
+{% endmacro %}
+
+{% macro money(cents) -%}
+<span{% if cents < 0 %} class="negative"{% endif %}>{{ euros(cents) }} €</span>
+{%- endmacro %}

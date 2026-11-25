@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<ul>
+  <li><a href="/admin/reports/sales">Sales</a>: units and revenue per product, location and period</li>
+  <li><a href="/admin/reports/topups">Top-ups</a>: the list to hold against a bank statement</li>
+  <li><a href="/admin/reports/balances">Balances</a>: every account, most negative first</li>
+  <li><a href="/admin/api/reports/events">Event log</a>: every event as NDJSON, without PIN hashes</li>
+</ul>
+{% endblock %}

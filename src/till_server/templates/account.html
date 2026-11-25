@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% set shown = account.shown_name or "Unknown account" %}
+{% set base = "/admin/accounts/" ~ account.account_id %}
+{% block title %}{{ shown }}{% endblock %}
+{% block content %}
+<p><a href="/admin/accounts">← Accounts</a></p>
+<h1>{{ shown }}</h1>
+{{ error_message(error) }}
+<table class="facts">
+  <tr>
+    <th>Balance</th>
+    <td class="{% if account.balance_cents < 0 %}negative{% endif %}">{{ account.balance_cents|euros }} €</td>
+  </tr>
+  <tr><th>Status</th><td>{{ "active" if account.active else "inactive" }}</td></tr>
+  <tr><th>PIN set</th><td>{{ "yes" if account.has_pin else "no" }}</td></tr>
+  <tr><th>Account id</th><td><code>{{ account.account_id }}</code></td></tr>
+</table>
+{% if account.name is none %}
+<p class="muted">This account has entries but its creation has not arrived from the till yet.</p>
+{% elif account.shown_name != account.name %}
+<p class="muted">Another account holds the username "{{ account.name }}". Rename one of them.</p>
+{% endif %}
+
+<div class="actions">
+  <section>
+    <h2>Top-up</h2>
+    <form method="post" action="{{ base }}/topup" class="stack">
+      {{ csrf_input(request) }}
+      <label>Amount (€)
+        <input type="text" name="amount" required inputmode="decimal" placeholder="10.00">
+      </label>
+      <label>Method
+        <select name="method">
+          <option value="cash">Cash</option>
+          <option value="bank">Bank transfer</option>
+        </select>
+      </label>
+      <label>Reference (optional)
+        <input type="text" name="reference">
+      </label>
+      <div><button type="submit">Add top-up</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Adjustment</h2>
+    <form method="post" action="{{ base }}/adjustment" class="stack">
+      {{ csrf_input(request) }}
+      <label>Amount (€)
+        <input type="text" name="amount" required placeholder="-2.50">
+        <span class="muted hint">Positive adds to the balance, negative takes from it.</span>
+      </label>
+      <label>Note
+        <input type="text" name="note" required>
+      </label>
+      <div><button type="submit">Add adjustment</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Username</h2>
+    <form method="post" action="{{ base }}/rename" class="stack">
+      {{ csrf_input(request) }}
+      <label>New username
+        <input type="text" name="name" value="{{ account.name or "" }}" required minlength="2" maxlength="24">
+      </label>
+      <div><button type="submit">Rename</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Status and PIN</h2>
+    <form method="post" action="{{ base }}/active" class="stack">
+      {{ csrf_input(request) }}
+      {% if account.active %}
+      <input type="hidden" name="active" value="0">
+      <div><button type="submit" class="danger">Deactivate</button></div>
+      {% else %}
+      <input type="hidden" name="active" value="1">
+      <div><button type="submit">Reactivate</button></div>
+      {% endif %}
+    </form>
+    {% if account.has_pin %}
+    <form method="post" action="{{ base }}/clear-pin" class="stack">
+      {{ csrf_input(request) }}
+      <div><button type="submit" class="danger">Clear PIN</button></div>
+      <span class="muted hint">For a forgotten PIN. The member sets a new one at a till.</span>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<h2>History</h2>
+{% if history %}
+<table>
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>Entry</th>
+      <th>Origin</th>
+      <th class="num">Amount</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in history %}
+    {% set payload = row.payload %}
+    <tr{% if row.voided %} class="voided"{% endif %}>
+      <td>{{ row.created_at|local_time }}</td>
+      <td>
+        {% if row.type == "sale" %}
+        Sale:
+        {% for item in payload["items"] %}{{ item["qty"] }} × {{ item["name"] }}{% if not loop.last %}, {% endif %}{% endfor %}
+        {% elif row.type == "topup" %}
+        Top-up ({{ "bank transfer" if payload["method"] == "bank" else "cash" }}){% if payload.get("reference") %} · {{ payload["reference"] }}{% endif %}
+        {% elif row.type == "adjustment" %}
+        Adjustment: {{ payload["note"] }}
+        {% elif row.type == "void" %}
+        Void of entry <code>…{{ payload["target_id"][-6:] }}</code>{% if payload.get("reason") %}: {{ payload["reason"] }}{% endif %}
+        {% elif row.type == "account_created" %}
+        Account created as {{ payload["name"] }}
+        {% elif row.type == "account_updated" %}
+        {% if "name" in payload %}Renamed to {{ payload["name"] }}{% endif %}
+        {% if "active" in payload %}{{ "Reactivated" if payload["active"] else "Deactivated" }}{% endif %}
+        {% elif row.type == "pin_set" %}
+        PIN changed
+        {% else %}
+        <code>{{ row.type }}</code>
+        {% endif %}
+        {% if row.type in ("sale", "topup", "adjustment") %}<code class="muted">…{{ row.id[-6:] }}</code>{% endif %}
+      </td>
+      <td>{{ row.device_id }}{% if row.location_id %} · {{ row.location_id }}{% endif %}</td>
+      <td class="num{% if row.amount < 0 %} negative{% endif %}">{% if row.amount %}{{ row.amount|euros }} €{% endif %}</td>
+      <td>
+        {% if row.voidable %}
+        <form method="post" action="{{ base }}/void" class="inline">
+          {{ csrf_input(request) }}
+          <input type="hidden" name="event_id" value="{{ row.id }}">
+          <button type="submit" class="link">Void</button>
+        </form>
+        {% elif row.voided %}
+        voided
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No entries yet.</p>
+{% endif %}
+{% endblock %}

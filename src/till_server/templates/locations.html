@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% block title %}Locations{% endblock %}
+{% block content %}
+<h1>Locations</h1>
+{{ error_message(error) }}
+{% if locations %}
+<table>
+  <thead>
+    <tr><th>Id</th><th>Name</th></tr>
+  </thead>
+  <tbody>
+    {% for location in locations %}
+    <tr>
+      <td>{{ location.id }}</td>
+      <td>
+        <form method="post" action="/admin/locations/{{ location.id }}" class="row">
+          {{ csrf_input(request) }}
+          <input type="text" name="name" value="{{ location.name }}" required aria-label="Name of {{ location.id }}">
+          <button type="submit">Rename</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No locations yet.</p>
+{% endif %}
+
+<h2>New location</h2>
+<form method="post" action="/admin/locations" class="stack narrow">
+  {{ csrf_input(request) }}
+  <label>Id
+    <input type="text" name="id" required maxlength="40" placeholder="kitchen">
+    <span class="muted hint">A short slug. It cannot be changed later.</span>
+  </label>
+  <label>Name
+    <input type="text" name="name" required placeholder="Kitchen">
+  </label>
+  <div><button type="submit">Create</button></div>
+</form>
+{% endblock %}

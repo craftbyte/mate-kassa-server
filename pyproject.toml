@@ -1,0 +1,35 @@
+[project]
+name = "till-server"
+version = "0.1.0"
+description = "Hackspace Till server: event ledger, sync API and admin UI"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic>=2.7",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "itsdangerous>=2.2",       # signed session cookie (Starlette SessionMiddleware)
+    "python-multipart>=0.0.9", # admin HTML forms
+    "tzdata>=2024.1",          # time zone database for Windows
+]
+
+[project.scripts]
+till-server = "till_server.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "hypothesis>=6.100",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "till_server"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

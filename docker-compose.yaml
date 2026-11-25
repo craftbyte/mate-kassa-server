@@ -1,0 +1,22 @@
+# For Coolify (Docker Compose build pack) and for plain `docker compose up`.
+#
+# Coolify fills the SERVICE_* values in by itself: a domain with TLS for port
+# 8000, and a generated admin password and session secret, shown under
+# Environment Variables. Without Coolify, set TILL_ADMIN_PASSWORD and
+# TILL_SESSION_SECRET yourself and publish port 8000.
+services:
+  till-server:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_FQDN_TILLSERVER_8000
+      - TILL_ADMIN_PASSWORD=${TILL_ADMIN_PASSWORD:-${SERVICE_PASSWORD_TILLADMIN}}
+      - TILL_SESSION_SECRET=${TILL_SESSION_SECRET:-${SERVICE_BASE64_64_TILLSESSION}}
+      - TILL_TIMEZONE=${TILL_TIMEZONE:-Europe/Ljubljana}
+    volumes:
+      # A named volume, so /data keeps the image's owner (uid 10001). One
+      # container per database: never scale this service above 1.
+      - till-data:/data
+
+volumes:
+  till-data:

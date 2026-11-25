@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% block title %}{% if product_id %}Edit product{% else %}New product{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if product_id %}Edit product <span class="muted">({{ product_id }})</span>{% else %}New product{% endif %}</h1>
+{{ error_message(error) }}
+<form method="post" action="/admin/products{% if product_id %}/{{ product_id }}{% endif %}" class="stack narrow">
+  {{ csrf_input(request) }}
+  {% if not product_id %}
+  <label>Id
+    <input type="text" name="id" value="{{ entered_id }}" required maxlength="40" placeholder="cola-05">
+    <span class="muted hint">A short slug. It cannot be changed later.</span>
+  </label>
+  {% endif %}
+  <label>Name
+    <input type="text" name="name" value="{{ form.name }}" required>
+  </label>
+  <label>Price (€)
+    <input type="text" name="price" value="{{ form.price }}" required inputmode="decimal" placeholder="2.50">
+  </label>
+  <label>Category
+    <input type="text" name="category" value="{{ form.category }}">
+  </label>
+  <label>Sort order
+    <input type="number" name="sort" value="{{ form.sort }}" step="1">
+  </label>
+  <label>Barcodes
+    <textarea name="barcodes" rows="3">{{ form.barcodes }}</textarea>
+    <span class="muted hint">One per line.</span>
+  </label>
+  <fieldset>
+    <legend>Sold at</legend>
+    {% for location in locations %}
+    <label class="check">
+      <input type="checkbox" name="location_ids" value="{{ location.id }}"{% if location.id in form.location_ids %} checked{% endif %}>
+      {{ location.name }}
+    </label>
+    {% endfor %}
+    <span class="muted hint">Tick none to sell it everywhere.</span>
+  </fieldset>
+  <label class="check">
+    <input type="checkbox" name="active" value="1"{% if form.active %} checked{% endif %}>
+    Active
+  </label>
+  <div>
+    <button type="submit">Save</button>
+    <a href="/admin/products">Cancel</a>
+  </div>
+</form>
+{% endblock %}

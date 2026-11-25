@@ -1,0 +1,45 @@
+[Unit]
+Description=Hackspace Till server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=till-server
+Group=till-server
+# TILL_ADMIN_PASSWORD, TILL_SESSION_SECRET, TILL_BIND, ... (root:root, mode 600)
+EnvironmentFile=/etc/till-server/env
+Environment=TILL_DB_PATH=/var/lib/till-server/till-server.db
+# One process with one uvicorn worker; never run a second instance on the same database.
+ExecStart=/opt/till-server/.venv/bin/till-server serve
+Restart=on-failure
+RestartSec=5
+
+# /var/lib/till-server, created by systemd and owned by the service user
+StateDirectory=till-server
+StateDirectoryMode=0750
+UMask=0077
+
+# The server needs the network and its state directory, nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

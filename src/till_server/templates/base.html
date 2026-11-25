@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} · Hackspace Till</title>
+  <link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+  {#- Pages pass `nav` (one of the keys below) to mark their menu entry. -#}
+  {%- set nav_items = [
+    ("dashboard", "/admin/", "Dashboard"),
+    ("products", "/admin/products", "Products"),
+    ("locations", "/admin/locations", "Locations"),
+    ("devices", "/admin/devices", "Devices"),
+    ("accounts", "/admin/accounts", "Accounts"),
+    ("reports", "/admin/reports", "Reports"),
+    ("settings", "/admin/settings", "Settings"),
+  ] %}
+  <header class="site-header">
+    <span class="brand">Hackspace Till</span>
+    {% if request.session.get("admin") %}
+    <nav>
+      {% for key, href, label in nav_items %}
+      <a href="{{ href }}"{% if nav == key %} class="current" aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form method="post" action="/admin/logout" class="logout">
+      {{ csrf_input(request) }}
+      <button type="submit" class="link">Log out</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

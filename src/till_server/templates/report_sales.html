@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "report_macros.html" import problem_notice, range_fields, downloads, money with context %}
+{% block title %}Sales report{% endblock %}
+{% block content %}
+<p><a href="/admin/reports">Reports</a></p>
+<h1>Sales</h1>
+{{ problem_notice(problem) }}
+<form method="get" action="/admin/reports/sales" class="stack narrow">
+  {{ range_fields(form) }}
+  <label>Group by
+    <select name="group">
+      {% set group_labels = {"day": "Day", "week": "Week", "month": "Month"} %}
+      {% for group in groupings %}
+      <option value="{{ group }}"{% if form.get("group", "day") == group %} selected{% endif %}>{{ group_labels[group] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Location
+    <select name="location">
+      <option value="">All locations</option>
+      {% for location in locations %}
+      <option value="{{ location.id }}"{% if form.get("location") == location.id %} selected{% endif %}>{{ location.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Show</button>
+</form>
+
+{% if report is defined %}
+{{ downloads("sales", query) }}
+<p class="muted">Voided sales are left out. A week is listed under its first day.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Period</th>
+      <th>Location</th>
+      <th>Product</th>
+      <th class="num">Balance units</th>
+      <th class="num">Balance revenue</th>
+      <th class="num">Cash units</th>
+      <th class="num">Cash revenue</th>
+      <th class="num">Total units</th>
+      <th class="num">Total revenue</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in report.rows %}
+    <tr>
+      <td>{{ row.period }}</td>
+      <td>{% if row.location_id is none %}<span class="muted">No location</span>{% else %}{{ row.location_name }}{% endif %}</td>
+      <td>{% if row.product_id is none %}Custom{% else %}{{ row.product_name }}{% endif %}</td>
+      <td class="num">{{ row.balance_units }}</td>
+      <td class="num">{{ money(row.balance_cents) }}</td>
+      <td class="num">{{ row.cash_units }}</td>
+      <td class="num">{{ money(row.cash_cents) }}</td>
+      <td class="num">{{ row.units }}</td>
+      <td class="num">{{ money(row.revenue_cents) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" class="muted">No sales in this range.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th colspan="3">Total</th>
+      <th class="num">{{ report.totals.balance_units }}</th>
+      <th class="num">{{ money(report.totals.balance_cents) }}</th>
+      <th class="num">{{ report.totals.cash_units }}</th>
+      <th class="num">{{ money(report.totals.cash_cents) }}</th>
+      <th class="num">{{ report.totals.units }}</th>
+      <th class="num">{{ money(report.totals.revenue_cents) }}</th>
+    </tr>
+  </tfoot>
+</table>
+{% endif %}
+{% endblock %}

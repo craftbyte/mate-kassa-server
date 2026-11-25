@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<h2>Sales</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Period</th>
+      <th class="num">Sales</th>
+      <th class="num">Balance</th>
+      <th class="num">Cash</th>
+      <th class="num">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for label, totals in [("Today", today), ("This week (from " ~ week_start ~ ")", week)] %}
+    <tr>
+      <td>{{ label }}</td>
+      <td class="num">{{ totals.count }}</td>
+      <td class="num">{{ totals.balance_cents|euros }} €</td>
+      <td class="num">{{ totals.cash_cents|euros }} €</td>
+      <td class="num">{{ totals.total_cents|euros }} €</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Voided sales are not counted.</p>
+
+<h2>Devices</h2>
+{% if devices %}
+<table>
+  <thead>
+    <tr>
+      <th>Device</th>
+      <th>Location</th>
+      <th>Last seen</th>
+      <th class="num">Last device_seq</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for device in devices %}
+    <tr{% if device.revoked_at %} class="inactive"{% endif %}>
+      <td>{{ device.name }} <span class="muted">({{ device.device_id }})</span>{% if device.revoked_at %} · revoked{% endif %}</td>
+      <td>{{ device.location_name or "–" }}</td>
+      <td>{{ device.last_seen_at|local_time or "never" }}</td>
+      <td class="num">{{ device.last_device_seq }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No devices yet. <a href="/admin/devices">Create one.</a></p>
+{% endif %}
+{% endblock %}

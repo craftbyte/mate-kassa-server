@@ -1,0 +1,29 @@
+[Unit]
+Description=Hackspace Till server: database backup
+
+[Service]
+Type=oneshot
+User=till-server
+Group=till-server
+Environment=TILL_DB_PATH=/var/lib/till-server/till-server.db
+# One file per day; a second run on the same day replaces that day's file.
+# ($$ and %% are the systemd escapes for $ and %.)
+ExecStart=/bin/sh -c 'exec /opt/till-server/.venv/bin/till-server backup "/var/lib/till-server/backups/till-server-$$(date +%%F).db"'
+# Keep 30 days of backups.
+ExecStartPost=/usr/bin/find /var/lib/till-server/backups -name 'till-server-*.db' -mtime +30 -delete
+
+StateDirectory=till-server
+StateDirectoryMode=0750
+UMask=0077
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=

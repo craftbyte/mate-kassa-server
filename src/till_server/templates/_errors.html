@@ -1,0 +1,27 @@
+{#- The sentence for an error code from CatalogueError or FormError.
+    Usage: {% from "_errors.html" import error_message %} {{ error_message(error) }} -#}
+{% macro error_message(code) %}
+{% set messages = {
+  "duplicate_id": "That id is already in use.",
+  "invalid_id": "An id is 1 to 40 characters from a-z, 0-9, '.', '_' and '-', starts with a letter or digit, and is not 'server'.",
+  "invalid_value": "A required field is empty or has a value that is not allowed.",
+  "unknown_location": "Choose an existing location.",
+  "unknown_product": "That product does not exist.",
+  "unknown_device": "That device does not exist.",
+  "barcode_taken": "One of the barcodes already belongs to another product.",
+  "invalid_amount": "Enter an amount in euros, such as 2.50.",
+  "invalid_number": "The sort order must be a whole number of at most 6 digits.",
+  "invalid_name": "A username is 2 to 24 characters from lowercase letters, digits, '.', '_' and '-'.",
+  "name_taken": "That username is already taken.",
+  "note_required": "An adjustment needs a note.",
+  "not_voidable": "Only a sale, top-up or adjustment of this account can be voided.",
+  "already_voided": "That entry is already voided.",
+  "bank_incomplete": "Fill in the recipient name, street, city and the purpose text.",
+  "invalid_iban": "The IBAN is not valid.",
+  "invalid_purpose_code": "The purpose code is four letters, such as OTHR.",
+  "invalid_presets": "Enter the presets as euro amounts greater than 0, separated by spaces.",
+} %}
+{% if code %}
+<p class="error" role="alert">{{ messages.get(code, "The change was refused.") }}</p>
+{% endif %}
+{% endmacro %}

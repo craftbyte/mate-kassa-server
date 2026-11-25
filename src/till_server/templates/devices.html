@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_errors.html" import error_message %}
+{% block title %}Devices{% endblock %}
+{% block content %}
+<h1>Devices</h1>
+{{ error_message(error) }}
+{% if token %}
+<div class="notice">
+  <p>Device <strong>{{ new_device_id }}</strong> was created. Its token is:</p>
+  <p><code class="token">{{ token }}</code></p>
+  <p>Copy it to the till now. It is not stored and cannot be shown again.</p>
+</div>
+{% endif %}
+{% if devices %}
+<table>
+  <thead>
+    <tr>
+      <th class="num">No.</th>
+      <th>Device</th>
+      <th>Location</th>
+      <th>Last seen</th>
+      <th class="num">Last device_seq</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for device in devices %}
+    <tr{% if device.revoked_at %} class="inactive"{% endif %}>
+      <td class="num">{{ device.device_no }}</td>
+      <td>{{ device.name }} <span class="muted">({{ device.device_id }})</span></td>
+      <td>
+        {% if device.revoked_at %}
+        {{ device.location_name or "–" }}
+        {% else %}
+        <form method="post" action="/admin/devices/{{ device.device_id }}/move" class="row">
+          {{ csrf_input(request) }}
+          <select name="location_id" aria-label="Location of {{ device.device_id }}">
+            {% for location in locations %}
+            <option value="{{ location.id }}"{% if location.id == device.location_id %} selected{% endif %}>{{ location.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Move</button>
+        </form>
+        {% endif %}
+      </td>
+      <td>{{ device.last_seen_at|local_time or "never" }}</td>
+      <td class="num">{{ device.last_device_seq }}</td>
+      <td>
+        {% if device.revoked_at %}
+        Revoked {{ device.revoked_at|local_time }}
+        {% else %}
+        <form method="post" action="/admin/devices/{{ device.device_id }}/revoke" class="inline">
+          {{ csrf_input(request) }}
+          <button type="submit" class="danger">Revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Revoking cannot be undone: the till's token stops working at once. Its events stay.</p>
+{% else %}
+<p class="muted">No devices yet.</p>
+{% endif %}
+
+<h2>New device</h2>
+{% if locations %}
+<form method="post" action="/admin/devices" class="stack narrow">
+  {{ csrf_input(request) }}
+  <label>Id
+    <input type="text" name="id" required maxlength="40" placeholder="till-kitchen">
+    <span class="muted hint">A short slug. It cannot be changed later.</span>
+  </label>
+  <label>Name
+    <input type="text" name="name" placeholder="Kitchen till">
+  </label>
+  <label>Location
+    <select name="location_id" required>
+      {% for location in locations %}
+      <option value="{{ location.id }}">{{ location.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div><button type="submit">Create</button></div>
+</form>
+{% else %}
+<p class="muted">A device needs a location. <a href="/admin/locations">Create a location first.</a></p>
+{% endif %}
+{% endblock %}
