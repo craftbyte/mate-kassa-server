@@ -8,6 +8,9 @@ services:
   till-server:
     build: .
     restart: unless-stopped
+    # Tells Coolify which port its proxy forwards to; nothing is published on the host.
+    expose:
+      - "8000"
     environment:
       - SERVICE_FQDN_TILLSERVER_8000
       - TILL_ADMIN_PASSWORD=${TILL_ADMIN_PASSWORD:-${SERVICE_PASSWORD_TILLADMIN}}
