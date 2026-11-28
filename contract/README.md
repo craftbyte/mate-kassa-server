@@ -33,14 +33,17 @@ Events are envelopes as pushed, so without `server_seq`.
 - Every string, payload included, is valid Unicode text. A lone surrogate (the
   JSON escape `"\ud800"` on its own) is rejected; there is no fixture for it,
   because many JSON parsers refuse to load such a file.
-- For the seven known types, the payload has the keys of 2.3 with the right
+- For the nine known types, the payload has the keys of 2.3 with the right
   types and the field rules of 2.3 hold: username format
   (`^[a-zčšž0-9._-]{2,24}$`), `pin_hash` is null or matches
   `^\$argon2id\$v=19\$m=[0-9]+,t=[0-9]+,p=[0-9]+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$`,
   payment and account pairing, the item sum, `qty` ≥ 1, the method enum,
-  `amount_cents` > 0.
+  `amount_cents` > 0, `card_id` matches
+  `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (a UUID of
+  any version), a card's `name` is 1 to 40 characters.
 - The `amount` column of the 2.3 table is part of the shape: 0 for
-  `account_created`, `account_updated`, `pin_set`, `void` and cash sales,
+  `account_created`, `account_updated`, `pin_set`, `void`, `card_added`,
+  `card_removed` and cash sales,
   `-total_cents` for balance sales, `+amount_cents` for top-ups.
 - `account_id` is required for every known type except `void` and cash sales.
 - An optional key (`name`, `active`, `reference`, `reason`) is either absent or
@@ -64,6 +67,10 @@ also apply them shuffled; the result must not change. `expected` holds:
   "Unknown account" in its own language. `why` explains each entry.
 - `voided`: ids of the voided events. Only a `sale`, `topup` or `adjustment`
   that has arrived can be in this list.
+- `cards`: one entry per card that has a `card_added`, with the account and
+  name of the `card_added` with the smallest `id`, and `removed` true when any
+  `card_removed` names the card. A card with only a `card_removed` is not
+  listed. `cards_note` is a comment.
 - `stored_pin_hashes`: for every `pin_set` event id, the `pin_hash` that is in
   storage after the PIN scrub, which is also what a later pull returns.
 

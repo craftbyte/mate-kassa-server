@@ -39,12 +39,16 @@ from pydantic import (
 
 SERVER_DEVICE_ID = "server"
 VOIDABLE_TYPES = ("sale", "topup", "adjustment")
+CARD_TYPES = ("card_added", "card_removed")
+CARD_NAME_MAX = 40
 MAX_INT = 2**53 - 1
 # JSON writers and parsers give up at some depth; one stored event beyond it
 # would break every pull.
 MAX_PAYLOAD_DEPTH = 32
 
 UUID7_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+# A card id is any UUID, lowercase with hyphens: the till makes a random one per card.
+UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 USERNAME_PATTERN = r"^[a-zčšž0-9._-]{2,24}$"
 # `[0-9]`, not `\d`: `\d` also matches digits of other scripts, and reports
 # compare `created_at` as plain strings.
@@ -77,6 +81,8 @@ def _storable_text(value: str) -> str:
 
 Uuid7 = Annotated[str, Field(pattern=UUID7_PATTERN)]
 Username = Annotated[str, Field(pattern=USERNAME_PATTERN)]
+CardId = Annotated[str, Field(pattern=UUID_PATTERN)]
+CardName = Annotated[str, Field(min_length=1, max_length=CARD_NAME_MAX), AfterValidator(_storable_text)]
 Timestamp = Annotated[str, Field(pattern=TIMESTAMP_PATTERN), AfterValidator(_real_timestamp)]
 Int = Annotated[int, Field(ge=-MAX_INT, le=MAX_INT)]
 PositiveInt = Annotated[int, Field(ge=1, le=MAX_INT)]
@@ -155,6 +161,17 @@ class Void(TypedDict):
     reason: NotRequired[str]
 
 
+class CardAdded(TypedDict):
+    __pydantic_config__ = _PAYLOAD
+    card_id: CardId
+    name: CardName
+
+
+class CardRemoved(TypedDict):
+    __pydantic_config__ = _PAYLOAD
+    card_id: CardId
+
+
 _PAYLOADS: dict[str, TypeAdapter] = {
     "account_created": TypeAdapter(AccountCreated),
     "account_updated": TypeAdapter(AccountUpdated),
@@ -163,6 +180,8 @@ _PAYLOADS: dict[str, TypeAdapter] = {
     "topup": TypeAdapter(Topup),
     "adjustment": TypeAdapter(Adjustment),
     "void": TypeAdapter(Void),
+    "card_added": TypeAdapter(CardAdded),
+    "card_removed": TypeAdapter(CardRemoved),
 }
 
 
@@ -216,7 +235,7 @@ def _field_rule_problem(event: Event) -> str | None:
     """The 2.3 rules that tie the payload to the envelope's account_id and amount."""
     payload = event.payload
     match event.type:
-        case "account_created" | "account_updated" | "pin_set":
+        case "account_created" | "account_updated" | "pin_set" | "card_added" | "card_removed":
             if event.account_id is None:
                 return f"account_id: required for {event.type}"
             if event.amount != 0:

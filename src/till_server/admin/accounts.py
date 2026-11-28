@@ -142,7 +142,10 @@ def _detail_page(request: Request, account_id: str, error: str | None = None) ->
         if account is None:
             raise HTTPException(status_code=404)
         history = _history(conn, account_id)
-    context = {"nav": "accounts", "account": account, "history": history, "error": error}
+        cards = projections.list_cards(conn, account_id)
+    context = {
+        "nav": "accounts", "account": account, "history": history, "cards": cards, "error": error,
+    }
     return render(request, "account.html", context, status=400 if error else 200)
 
 
@@ -204,6 +207,22 @@ def clear_pin(request: Request, account_id: str) -> Response:
         ledger.append_server_event(
             conn, type="pin_set", account_id=account_id, payload={"pin_hash": None}
         )
+
+    return _change(request, account_id, write)
+
+
+@router.post("/accounts/{account_id}/remove-card")
+def remove_card(request: Request, account_id: str, card_id: Text = "") -> Response:
+    """For a lost card. Every till stops accepting it with its next sync."""
+
+    def write(conn: sqlite3.Connection, account: Account) -> None:
+        cards = {card.card_id: card for card in projections.list_cards(conn, account_id)}
+        if card_id not in cards:
+            raise FormError("unknown_card")
+        if not cards[card_id].removed:
+            ledger.append_server_event(
+                conn, type="card_removed", account_id=account_id, payload={"card_id": card_id}
+            )
 
     return _change(request, account_id, write)
 

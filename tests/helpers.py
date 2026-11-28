@@ -194,6 +194,12 @@ def _projection_state(conn) -> dict[str, Any]:
         ],
         "account_rows": [tuple(row) for row in conn.execute("SELECT * FROM accounts ORDER BY account_id")],
         "voided": [row[0] for row in conn.execute("SELECT target_id FROM voided ORDER BY target_id")],
+        "cards": [
+            dict(row) | {"removed": bool(row["removed"])}
+            for row in conn.execute(
+                "SELECT card_id, account_id, name, removed FROM cards ORDER BY card_id"
+            )
+        ],
         "pin_sets": {
             row["id"]: json.loads(row["payload"])["pin_hash"]
             for row in conn.execute("SELECT id, payload FROM events WHERE type = 'pin_set'")

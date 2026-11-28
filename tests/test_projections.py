@@ -36,6 +36,9 @@ def balance(db, account_id: str) -> int:
 # --- acceptance 8: convergence -------------------------------------------------
 
 
+CARDS = ["0c000000-0000-4000-8000-000000000001", "0c000000-0000-4000-8000-000000000002"]
+
+
 @st.composite
 def event_sets(draw) -> list[dict]:
     """A small event set that provokes every projection rule.
@@ -53,7 +56,10 @@ def event_sets(draw) -> list[dict]:
         account = draw(st.sampled_from(ACCOUNTS))
         kind = draw(
             st.sampled_from(
-                ["created", "updated", "pin", "sale", "cash_sale", "topup", "adjustment", "void", "bonus"]
+                [
+                    "created", "updated", "pin", "sale", "cash_sale", "topup", "adjustment", "void",
+                    "bonus", "card_added", "card_removed",
+                ]
             )
         )
         cents = draw(st.integers(min_value=1, max_value=500))
@@ -78,6 +84,12 @@ def event_sets(draw) -> list[dict]:
             target = draw(st.sampled_from([*ids, event_id(999)]))
             payload = {"target_id": target}
             event = build.event("void", payload, account_id=draw(st.sampled_from([None, account])), id=id)
+        elif kind in ("card_added", "card_removed"):
+            # Two card ids, so that double adds and removals before the add are likely.
+            payload = {"card_id": draw(st.sampled_from(CARDS))}
+            if kind == "card_added":
+                payload["name"] = draw(st.sampled_from(NAMES))
+            event = build.event(kind, payload, account_id=account, id=id)
         else:  # a type the server does not know, moving money
             event = build.event("bonus", {}, account_id=account, amount=cents, id=id)
         events.append(event)

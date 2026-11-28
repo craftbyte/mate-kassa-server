@@ -60,7 +60,19 @@
     {"id": "01930001-0000-7000-8000-000000000030", "device_id": "server", "device_seq": 1, "location_id": null, "created_at": "2026-11-25T10:00:30.000Z", "type": "adjustment", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": -400,
      "payload": {"note": "correction"}},
     {"id": "01930001-0000-7000-8000-000000000034", "device_id": "server", "device_seq": 2, "location_id": null, "created_at": "2026-11-25T10:00:34.000Z", "type": "topup", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 1500,
-     "payload": {"method": "cash", "amount_cents": 1500}}
+     "payload": {"method": "cash", "amount_cents": 1500}},
+    {"id": "01930001-0000-7000-8000-000000000041", "device_id": "till-a", "device_seq": 13, "location_id": "kitchen", "created_at": "2026-11-25T10:00:41.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000001", "name": "Modra kartica"}},
+    {"id": "01930001-0000-7000-8000-000000000043", "device_id": "server", "device_seq": 3, "location_id": null, "created_at": "2026-11-25T10:00:43.000Z", "type": "card_removed", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000002"}},
+    {"id": "01930001-0000-7000-8000-000000000042", "device_id": "till-a", "device_seq": 14, "location_id": "kitchen", "created_at": "2026-11-25T10:00:42.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000002", "name": "Izgubljena"}},
+    {"id": "01930001-0000-7000-8000-000000000045", "device_id": "till-b", "device_seq": 14, "location_id": "workshop", "created_at": "2026-11-25T10:00:45.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000003", "name": "Druga"}},
+    {"id": "01930001-0000-7000-8000-000000000044", "device_id": "till-a", "device_seq": 15, "location_id": "kitchen", "created_at": "2026-11-25T10:00:44.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000003", "name": "Prva"}},
+    {"id": "01930001-0000-7000-8000-000000000046", "device_id": "till-b", "device_seq": 15, "location_id": "workshop", "created_at": "2026-11-25T10:00:46.000Z", "type": "card_removed", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000004"}}
   ],
   "expected": {
     "accounts": [
@@ -111,6 +123,30 @@
       "01930001-0000-7000-8000-000000000026": "$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHRzYWx0c2FsdA$c2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGluc2Vjb25kcGlu",
       "01930001-0000-7000-8000-000000000032": null,
       "01930001-0000-7000-8000-000000000033": null
-    }
+    },
+    "cards": [
+      {
+        "card_id": "0c000000-0000-4000-8000-000000000001",
+        "account_id": "01930000-0000-7000-8000-00000000a001",
+        "name": "Modra kartica",
+        "removed": false,
+        "why": "Added once and never removed."
+      },
+      {
+        "card_id": "0c000000-0000-4000-8000-000000000002",
+        "account_id": "01930000-0000-7000-8000-00000000a001",
+        "name": "Izgubljena",
+        "removed": true,
+        "why": "The card_removed arrived before the card_added; a removal holds whenever it arrives."
+      },
+      {
+        "card_id": "0c000000-0000-4000-8000-000000000003",
+        "account_id": "01930000-0000-7000-8000-00000000a004",
+        "name": "Prva",
+        "removed": false,
+        "why": "Two card_added name this card; the one with the smaller id (...44) gives the account and the name."
+      }
+    ],
+    "cards_note": "Card ...04 has a card_removed but no card_added, so it is no card at all. Cards do not change any account entry above."
   }
 }

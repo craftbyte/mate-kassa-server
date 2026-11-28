@@ -1,4 +1,4 @@
-"""Projections of spec section 2.4: voids, balances, names, active flags, PINs.
+"""Projections of spec section 2.4: voids, balances, names, active flags, PINs, cards.
 
 Order independence comes from never updating a projection row in place. An
 account row is always recomputed from all stored events of that account, so
@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from till_server.events import VOIDABLE_TYPES, Event
+from till_server.events import CARD_TYPES, VOIDABLE_TYPES, Event
 
 _VOIDABLE_SQL = ", ".join(f"'{name}'" for name in VOIDABLE_TYPES)
 
@@ -32,8 +32,35 @@ class Account:
     has_pin: bool
 
 
+@dataclass(frozen=True)
+class Card:
+    """A member card of an account (2.4). `removed` cards no longer open anything."""
+
+    card_id: str
+    account_id: str
+    name: str
+    added_at: str
+    removed: bool
+
+
+def list_cards(conn: sqlite3.Connection, account_id: str) -> list[Card]:
+    """The account's cards, newest first."""
+    rows = conn.execute(
+        "SELECT card_id, account_id, name, added_at, removed FROM cards "
+        "WHERE account_id = ? ORDER BY added_at DESC, card_id",
+        (account_id,),
+    )
+    return [
+        Card(row["card_id"], row["account_id"], row["name"], row["added_at"], bool(row["removed"]))
+        for row in rows
+    ]
+
+
 def apply_events(conn: sqlite3.Connection, events: Iterable[Event]) -> None:
     """Bring the projections up to date with events that were just inserted."""
+    events = list(events)
+    for card_id in sorted(_card_ids(events)):
+        _refresh_card(conn, card_id)
     touched: set[str] = set()
     for event in events:
         if event.account_id is not None:
@@ -61,6 +88,50 @@ def rebuild_projections(conn: sqlite3.Connection) -> None:
     ).fetchall()
     for (account_id,) in rows:
         _refresh_account(conn, account_id)
+    conn.execute("DELETE FROM cards")
+    rows = conn.execute(
+        "SELECT DISTINCT json_extract(payload, '$.card_id') FROM events "
+        "WHERE type IN ('card_added', 'card_removed') ORDER BY 1"
+    ).fetchall()
+    for (card_id,) in rows:
+        if isinstance(card_id, str):
+            _refresh_card(conn, card_id)
+
+
+def _card_ids(events: Iterable[Event]) -> set[str]:
+    """The cards that `card_added` and `card_removed` events among `events` name."""
+    return {
+        event.payload["card_id"]
+        for event in events
+        if event.type in CARD_TYPES and isinstance(event.payload.get("card_id"), str)
+    }
+
+
+def _refresh_card(conn: sqlite3.Connection, card_id: str) -> None:
+    """Recompute one card row from the events that name it (2.4).
+
+    The `card_added` with the smallest id gives the account and the name. Any
+    `card_removed` removes the card for good, also one that arrived first.
+    """
+    added = conn.execute(
+        "SELECT account_id, created_at, payload FROM events "
+        "WHERE json_extract(payload, '$.card_id') = ? AND type = 'card_added' "
+        "ORDER BY id LIMIT 1",
+        (card_id,),
+    ).fetchone()
+    conn.execute("DELETE FROM cards WHERE card_id = ?", (card_id,))
+    if added is None:
+        return
+    removed = conn.execute(
+        "SELECT 1 FROM events WHERE json_extract(payload, '$.card_id') = ? "
+        "AND type = 'card_removed' LIMIT 1",
+        (card_id,),
+    ).fetchone()
+    conn.execute(
+        "INSERT INTO cards (card_id, account_id, name, added_at, removed) VALUES (?, ?, ?, ?, ?)",
+        (card_id, added["account_id"], json.loads(added["payload"])["name"], added["created_at"],
+         int(removed is not None)),
+    )
 
 
 def _void(conn: sqlite3.Connection, target_id: str) -> set[str]:

@@ -68,6 +68,8 @@ This section is the interface between the server and the tills. It appears word 
 | `topup` | Target account | `+amount_cents` | `{"method", "amount_cents", "reference"?}` |
 | `adjustment` | Target account | Any | `{"note"}`; created on the server only |
 | `void` | Account of the target, or null | 0 | `{"target_id", "reason"?}` |
+| `card_added` | Account the card opens | 0 | `{"card_id", "name"}` |
+| `card_removed` | Account of the card | 0 | `{"card_id"}` |
 
 Field rules:
 
@@ -78,6 +80,7 @@ Field rules:
 - `total_cents` equals the sum of `qty` times `unit_price_cents` over the items.
 - `method`: `cash` or `bank`. A `bank` top-up made on a till carries `reference` (see 2.6).
 - `amount_cents` is greater than 0.
+- `card_id` is a UUID, lowercase with hyphens, of any version. A till makes a new random one each time it writes a member card. A card's `name` is 1 to 40 characters, chosen by the member.
 
 ### 2.4 Projection rules
 
@@ -89,6 +92,7 @@ Every node derives the same state from the same set of events, whatever order th
 - **Username clash.** When several accounts hold the same name, the one with the smallest `account_id` keeps it. The others are shown and found as `name#2`, `name#3` and so on, in `account_id` order, until they are renamed.
 - **PIN.** The `pin_set` with the greatest `id` for an account gives its PIN hash. Null, or no `pin_set` at all, means the account has no PIN.
 - **PIN scrub.** Once a node holds a newer `pin_set` for an account, it overwrites `pin_hash` with null in every older `pin_set` of that account. This is the only case where a stored payload is changed.
+- **Cards.** A card belongs to the account of the `card_added` with the smallest `id` that names its `card_id`, under that event's `name`. It is removed once any `card_removed` names it, whenever that arrives, and stays removed. A `card_removed` for a card that was never added has no effect.
 - **Greatest `id`** means plain string comparison of the UUIDv7. This is last-writer-wins by origin clock, and it is deterministic.
 - **Missing account.** An account that has events but no `account_created` yet still has a balance. Show it as "Unknown account".
 - **Sales statistics.** Count the items of non-voided `sale` events by the sale's `location_id`, the item's `product_id` and the sale's `created_at`.
@@ -225,7 +229,7 @@ One admin password protects everything under `/admin`, with a session cookie aft
 | Products | Create and edit: name, price, category, sort order, barcodes, locations, active |
 | Locations | Create and rename |
 | Devices | Create (token shown once), move to another location, revoke |
-| Accounts | Search and sort by balance. Detail page: history, rename, deactivate, clear a forgotten PIN, manual top-up, adjustment, void |
+| Accounts | Search and sort by balance. Detail page: history, rename, deactivate, clear a forgotten PIN, the account's member cards with Remove for each, manual top-up, adjustment, void |
 | Reports | See below |
 | Settings | Bank details and top-up presets |
 
@@ -283,7 +287,7 @@ The work is done when these pass in pytest against a temporary database:
 15. A revoked device gets 401 on every endpoint.
 16. Two accounts created with the same username resolve as 2.4 says, whatever order they arrive in.
 17. After a second `pin_set` for an account, the first one's stored `pin_hash` is null, and a fresh pull returns it as null.
-18. Clearing a PIN in the admin UI writes a `pin_set` with a null `pin_hash`.
+18. Clearing a PIN in the admin UI writes a `pin_set` with a null `pin_hash`. Removing a card writes a `card_removed` with its `card_id`, and the card shows as removed from then on.
 19. No `pin_hash` value appears in the event export or in the logs.
 
 Also ship a `contract/` folder of JSON fixtures: valid events of every type, invalid ones, and one event set with its expected projection. The till implementation is tested against the same files.

@@ -31,6 +31,7 @@ FORMS = [
     "/admin/accounts/x/rename",
     "/admin/accounts/x/active",
     "/admin/accounts/x/clear-pin",
+    "/admin/accounts/x/remove-card",
     "/admin/accounts/x/topup",
     "/admin/accounts/x/adjustment",
     "/admin/accounts/x/void",
@@ -360,6 +361,38 @@ def test_a18_clearing_a_pin_writes_a_pin_set_with_null_hash(admin_client, client
     page = admin_client.get(f"/admin/accounts/{account_id}").text
     assert re.search(r"PIN set</th>\s*<td>no", page)
     assert "argon2" not in page
+
+
+def test_admin_removes_a_card_and_tills_learn_it_on_their_next_pull(admin_client, client, device, db):
+    account_id = create_account(admin_client, "ana")
+    assert "No cards" in admin_client.get(f"/admin/accounts/{account_id}").text
+    blue, lost = "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a80", "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a81"
+    events = [
+        device.events.event("card_added", {"card_id": blue, "name": "Blue <card>"}, account_id=account_id),
+        device.events.event("card_added", {"card_id": lost, "name": "Lost"}, account_id=account_id),
+    ]
+    assert push(client, device, events).status_code == 200
+    page = admin_client.get(f"/admin/accounts/{account_id}").text
+    assert "Blue &lt;card&gt;" in page and "Lost" in page and page.count(">Remove<") == 2
+
+    assert admin_client.post_form(f"/admin/accounts/{account_id}/remove-card", {"card_id": lost}).status_code == 303
+    event = server_events(db)[-1]
+    assert (event["type"], event["account_id"], event["amount"]) == ("card_removed", account_id, 0)
+    assert event["payload"] == {"card_id": lost}
+    assert pull_all(client, device)[-1]["payload"] == {"card_id": lost}
+    with db.read() as conn:
+        assert {card.name: card.removed for card in projections.list_cards(conn, account_id)} == {
+            "Blue <card>": False, "Lost": True,
+        }
+    page = admin_client.get(f"/admin/accounts/{account_id}").text
+    assert page.count(">Remove<") == 1 and "Card removed" in page
+
+    before = len(server_events(db))
+    again = admin_client.post_form(f"/admin/accounts/{account_id}/remove-card", {"card_id": lost})
+    assert again.status_code == 303 and len(server_events(db)) == before  # already removed: no new event
+    other = create_account(admin_client, "bor")
+    refused = admin_client.post_form(f"/admin/accounts/{other}/remove-card", {"card_id": blue})
+    assert refused.status_code == 400 and "does not belong" in refused.text
 
 
 def test_rename_to_a_taken_username_is_refused(admin_client, db):

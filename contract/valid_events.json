@@ -72,6 +72,15 @@
        "payload": {"door": "front", "nested": {"list": [1, 2.5, "three", null, true]}}}},
     {"name": "unknown type with an account and an amount",
      "event": {"id": "01930002-0000-7000-8000-000000000024", "device_id": "till-kitchen", "device_seq": 16, "location_id": "kitchen", "created_at": "2026-11-25T18:30:23.000Z", "type": "bonus", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 100,
-       "payload": {}}}
+       "payload": {}}},
+    {"name": "card_added with a random (version 4) card id",
+     "event": {"id": "01930002-0000-7000-8000-0000000000c1", "device_id": "till-kitchen", "device_seq": 17, "location_id": "kitchen", "created_at": "2026-11-25T18:31:00.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+       "payload": {"card_id": "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a80", "name": "Modra kartica"}}},
+    {"name": "card_added with a one-character name and a version 7 card id",
+     "event": {"id": "01930002-0000-7000-8000-0000000000c2", "device_id": "till-kitchen", "device_seq": 18, "location_id": "kitchen", "created_at": "2026-11-25T18:31:00.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+       "payload": {"card_id": "01930002-0000-7000-8000-0000000000ff", "name": "č"}}},
+    {"name": "card_removed of a card that nobody holds (it may still arrive)",
+     "event": {"id": "01930002-0000-7000-8000-0000000000c3", "device_id": "till-kitchen", "device_seq": 19, "location_id": "kitchen", "created_at": "2026-11-25T18:31:00.000Z", "type": "card_removed", "account_id": "01930000-0000-7000-8000-00000000a001", "amount": 0,
+       "payload": {"card_id": "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a80"}}}
   ]
 }

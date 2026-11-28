@@ -12,7 +12,10 @@ from till_server.events import InvalidEvent, validate_event
 VALID = load_contract("valid_events.json")["cases"]
 INVALID = load_contract("invalid_events.json")["cases"]
 PROJECTION = load_contract("projection.json")
-KNOWN_TYPES = {"account_created", "account_updated", "pin_set", "sale", "topup", "adjustment", "void"}
+KNOWN_TYPES = {
+    "account_created", "account_updated", "pin_set", "sale", "topup", "adjustment", "void",
+    "card_added", "card_removed",
+}
 
 
 def test_fixtures_cover_every_type_and_have_unique_names():
@@ -75,6 +78,9 @@ def check_expected_projection(db) -> None:
     ]
     assert state["voided"] == sorted(expected["voided"])
     assert state["pin_sets"] == expected["stored_pin_hashes"]
+    assert state["cards"] == [
+        {key: value for key, value in card.items() if key != "why"} for card in expected["cards"]
+    ]
 
 
 def test_projection_fixture_pushed_as_listed(db):

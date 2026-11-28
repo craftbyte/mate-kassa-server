@@ -91,6 +91,38 @@
   </section>
 </div>
 
+<h2>Cards</h2>
+{% if cards %}
+<table>
+  <thead>
+    <tr><th>Name</th><th>Added</th><th>Card id</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for card in cards %}
+    <tr{% if card.removed %} class="voided"{% endif %}>
+      <td>{{ card.name }}</td>
+      <td>{{ card.added_at|local_time }}</td>
+      <td><code class="muted">…{{ card.card_id[-6:] }}</code></td>
+      <td>
+        {% if card.removed %}
+        removed
+        {% else %}
+        <form method="post" action="{{ base }}/remove-card" class="inline">
+          {{ csrf_input(request) }}
+          <input type="hidden" name="card_id" value="{{ card.card_id }}">
+          <button type="submit" class="link">Remove</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="muted hint">A removed card stops opening the account on each till at its next sync. The member writes a new card at a till.</p>
+{% else %}
+<p class="muted">No cards. The member writes one at a till, under Manage.</p>
+{% endif %}
+
 <h2>History</h2>
 {% if history %}
 <table>
@@ -125,6 +157,10 @@
         {% if "active" in payload %}{{ "Reactivated" if payload["active"] else "Deactivated" }}{% endif %}
         {% elif row.type == "pin_set" %}
         PIN changed
+        {% elif row.type == "card_added" %}
+        Card added: {{ payload["name"] }} <code class="muted">…{{ payload["card_id"][-6:] }}</code>
+        {% elif row.type == "card_removed" %}
+        Card removed <code class="muted">…{{ payload["card_id"][-6:] }}</code>
         {% else %}
         <code>{{ row.type }}</code>
         {% endif %}
