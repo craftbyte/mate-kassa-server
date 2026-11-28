@@ -40,7 +40,9 @@ Events are envelopes as pushed, so without `server_seq`.
   payment and account pairing, the item sum, `qty` ≥ 1, the method enum,
   `amount_cents` > 0, `card_id` matches
   `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (a UUID of
-  any version), a card's `name` is 1 to 40 characters.
+  any version), a card's `name` is 1 to 40 characters. A `card_added` for a
+  FIDO2 member key also carries `fido_credential_id` and `fido_public_key`,
+  both base64url (`^[A-Za-z0-9_-]+$`); a DESFire card omits them.
 - The `amount` column of the 2.3 table is part of the shape: 0 for
   `account_created`, `account_updated`, `pin_set`, `void`, `card_added`,
   `card_removed` and cash sales,
@@ -70,7 +72,8 @@ also apply them shuffled; the result must not change. `expected` holds:
 - `cards`: one entry per card that has a `card_added`, with the account and
   name of the `card_added` with the smallest `id`, and `removed` true when any
   `card_removed` names the card. A card with only a `card_removed` is not
-  listed. `cards_note` is a comment.
+  listed. A FIDO2 key also has `fido_credential_id` and `fido_public_key` from
+  that `card_added`; a DESFire card omits them. `cards_note` is a comment.
 - `stored_pin_hashes`: for every `pin_set` event id, the `pin_hash` that is in
   storage after the PIN scrub, which is also what a later pull returns.
 

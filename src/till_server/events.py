@@ -83,6 +83,10 @@ Uuid7 = Annotated[str, Field(pattern=UUID7_PATTERN)]
 Username = Annotated[str, Field(pattern=USERNAME_PATTERN)]
 CardId = Annotated[str, Field(pattern=UUID_PATTERN)]
 CardName = Annotated[str, Field(min_length=1, max_length=CARD_NAME_MAX), AfterValidator(_storable_text)]
+# A FIDO2 member key's verification material, base64url without padding (spec 4.4).
+FIDO_B64_PATTERN = r"^[A-Za-z0-9_-]+$"
+FidoCredentialId = Annotated[str, Field(pattern=FIDO_B64_PATTERN, max_length=1400)]
+FidoPublicKey = Annotated[str, Field(pattern=FIDO_B64_PATTERN, max_length=2048)]
 Timestamp = Annotated[str, Field(pattern=TIMESTAMP_PATTERN), AfterValidator(_real_timestamp)]
 Int = Annotated[int, Field(ge=-MAX_INT, le=MAX_INT)]
 PositiveInt = Annotated[int, Field(ge=1, le=MAX_INT)]
@@ -165,6 +169,9 @@ class CardAdded(TypedDict):
     __pydantic_config__ = _PAYLOAD
     card_id: CardId
     name: CardName
+    # Present only for a FIDO2 member key: how a till verifies it (spec 4.4).
+    fido_credential_id: NotRequired[FidoCredentialId]
+    fido_public_key: NotRequired[FidoPublicKey]
 
 
 class CardRemoved(TypedDict):

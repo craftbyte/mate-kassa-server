@@ -183,6 +183,15 @@ def projection_state(db: Database) -> dict[str, Any]:
         return _projection_state(conn)
 
 
+def _card(row) -> dict[str, Any]:
+    card = {"card_id": row["card_id"], "account_id": row["account_id"],
+            "name": row["name"], "removed": bool(row["removed"])}
+    if row["fido_credential_id"] is not None:  # a FIDO2 key; a DESFire card has none
+        card["fido_credential_id"] = row["fido_credential_id"]
+        card["fido_public_key"] = row["fido_public_key"]
+    return card
+
+
 def _projection_state(conn) -> dict[str, Any]:
     return {
         "accounts": [
@@ -195,9 +204,10 @@ def _projection_state(conn) -> dict[str, Any]:
         "account_rows": [tuple(row) for row in conn.execute("SELECT * FROM accounts ORDER BY account_id")],
         "voided": [row[0] for row in conn.execute("SELECT target_id FROM voided ORDER BY target_id")],
         "cards": [
-            dict(row) | {"removed": bool(row["removed"])}
+            _card(row)
             for row in conn.execute(
-                "SELECT card_id, account_id, name, removed FROM cards ORDER BY card_id"
+                "SELECT card_id, account_id, name, removed, fido_credential_id, fido_public_key "
+                "FROM cards ORDER BY card_id"
             )
         ],
         "pin_sets": {

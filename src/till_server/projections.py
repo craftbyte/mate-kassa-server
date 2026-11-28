@@ -41,17 +41,19 @@ class Card:
     name: str
     added_at: str
     removed: bool
+    is_key: bool = False  # a FIDO2 security key rather than a DESFire card
 
 
 def list_cards(conn: sqlite3.Connection, account_id: str) -> list[Card]:
     """The account's cards, newest first."""
     rows = conn.execute(
-        "SELECT card_id, account_id, name, added_at, removed FROM cards "
+        "SELECT card_id, account_id, name, added_at, removed, fido_credential_id FROM cards "
         "WHERE account_id = ? ORDER BY added_at DESC, card_id",
         (account_id,),
     )
     return [
-        Card(row["card_id"], row["account_id"], row["name"], row["added_at"], bool(row["removed"]))
+        Card(row["card_id"], row["account_id"], row["name"], row["added_at"],
+             bool(row["removed"]), row["fido_credential_id"] is not None)
         for row in rows
     ]
 
@@ -127,10 +129,13 @@ def _refresh_card(conn: sqlite3.Connection, card_id: str) -> None:
         "AND type = 'card_removed' LIMIT 1",
         (card_id,),
     ).fetchone()
+    payload = json.loads(added["payload"])
     conn.execute(
-        "INSERT INTO cards (card_id, account_id, name, added_at, removed) VALUES (?, ?, ?, ?, ?)",
-        (card_id, added["account_id"], json.loads(added["payload"])["name"], added["created_at"],
-         int(removed is not None)),
+        "INSERT INTO cards (card_id, account_id, name, added_at, removed, "
+        "fido_credential_id, fido_public_key) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (card_id, added["account_id"], payload["name"], added["created_at"],
+         int(removed is not None), payload.get("fido_credential_id"),
+         payload.get("fido_public_key")),
     )
 
 

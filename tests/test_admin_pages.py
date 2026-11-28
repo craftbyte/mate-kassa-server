@@ -395,6 +395,22 @@ def test_admin_removes_a_card_and_tills_learn_it_on_their_next_pull(admin_client
     assert refused.status_code == 400 and "does not belong" in refused.text
 
 
+def test_a_fido_member_key_shows_as_a_key(admin_client, client, device, db):
+    account_id = create_account(admin_client, "ana")
+    key = "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a82"
+    event = device.events.event(
+        "card_added",
+        {"card_id": key, "name": "My key", "fido_credential_id": "Y3JlZA",
+         "fido_public_key": "cHVibGljLWtleQ"},
+        account_id=account_id,
+    )
+    assert push(client, device, [event]).status_code == 200
+    with db.read() as conn:
+        (card,) = projections.list_cards(conn, account_id)
+    assert card.is_key is True
+    assert ">key<" in admin_client.get(f"/admin/accounts/{account_id}").text
+
+
 def test_rename_to_a_taken_username_is_refused(admin_client, db):
     ana = create_account(admin_client, "ana")
     bor = create_account(admin_client, "bor")

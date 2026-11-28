@@ -95,12 +95,13 @@
 {% if cards %}
 <table>
   <thead>
-    <tr><th>Name</th><th>Added</th><th>Card id</th><th></th></tr>
+    <tr><th>Name</th><th>Type</th><th>Added</th><th>Card id</th><th></th></tr>
   </thead>
   <tbody>
     {% for card in cards %}
     <tr{% if card.removed %} class="voided"{% endif %}>
       <td>{{ card.name }}</td>
+      <td>{{ "key" if card.is_key else "card" }}</td>
       <td>{{ card.added_at|local_time }}</td>
       <td><code class="muted">…{{ card.card_id[-6:] }}</code></td>
       <td>

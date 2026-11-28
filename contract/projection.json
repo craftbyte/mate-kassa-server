@@ -72,7 +72,11 @@
     {"id": "01930001-0000-7000-8000-000000000044", "device_id": "till-a", "device_seq": 15, "location_id": "kitchen", "created_at": "2026-11-25T10:00:44.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a004", "amount": 0,
      "payload": {"card_id": "0c000000-0000-4000-8000-000000000003", "name": "Prva"}},
     {"id": "01930001-0000-7000-8000-000000000046", "device_id": "till-b", "device_seq": 15, "location_id": "workshop", "created_at": "2026-11-25T10:00:46.000Z", "type": "card_removed", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
-     "payload": {"card_id": "0c000000-0000-4000-8000-000000000004"}}
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000004"}},
+    {"id": "01930001-0000-7000-8000-000000000047", "device_id": "till-a", "device_seq": 16, "location_id": "kitchen", "created_at": "2026-11-25T10:00:47.000Z", "type": "card_added", "account_id": "01930000-0000-7000-8000-00000000a002", "amount": 0,
+     "payload": {"card_id": "0c000000-0000-4000-8000-000000000005", "name": "Kljuc",
+                 "fido_credential_id": "Y3JlZGVudGlhbC1pZA",
+                 "fido_public_key": "pQECAyYgASFYIGm3abcDEF0123456789abcdefABCDEFghijklmnoIlgg"}}
   ],
   "expected": {
     "accounts": [
@@ -145,6 +149,15 @@
         "name": "Prva",
         "removed": false,
         "why": "Two card_added name this card; the one with the smaller id (...44) gives the account and the name."
+      },
+      {
+        "card_id": "0c000000-0000-4000-8000-000000000005",
+        "account_id": "01930000-0000-7000-8000-00000000a002",
+        "name": "Kljuc",
+        "removed": false,
+        "fido_credential_id": "Y3JlZGVudGlhbC1pZA",
+        "fido_public_key": "pQECAyYgASFYIGm3abcDEF0123456789abcdefABCDEFghijklmnoIlgg",
+        "why": "A FIDO2 key: a read verifies the assertion against this credential id and public key."
       }
     ],
     "cards_note": "Card ...04 has a card_removed but no card_added, so it is no card at all. Cards do not change any account entry above."
