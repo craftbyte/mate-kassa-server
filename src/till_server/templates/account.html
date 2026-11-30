@@ -101,7 +101,7 @@
     {% for card in cards %}
     <tr{% if card.removed %} class="voided"{% endif %}>
       <td>{{ card.name }}</td>
-      <td>{{ "key" if card.is_key else "card" }}</td>
+      <td>{{ {"fido": "key", "swisspass": "SwissPass"}.get(card.card_type, "card") }}</td>
       <td>{{ card.added_at|local_time }}</td>
       <td><code class="muted">…{{ card.card_id[-6:] }}</code></td>
       <td>

@@ -199,6 +199,38 @@ def test_a11_rebuild_reproduces_the_incremental_projections(tmp_path):
     assert projection_state(db) == incremental
 
 
+def test_card_type_is_stored_and_inferred_for_older_events(tmp_path):
+    """The carrier is kept from the event, or inferred when the event predates the field."""
+    build = EventBuilder("till-x", "kitchen")
+    account = build.account_created("ana")
+    account_id = account["account_id"]
+    cards = {
+        "0c000000-0000-4000-8000-00000000d001": {"name": "DESFire"},  # no card_type, v4 id
+        "0c000000-0000-4000-8000-00000000d002": {
+            "name": "Key", "fido_credential_id": "Y3JlZA", "fido_public_key": "cHVi",
+        },  # no card_type, but fido material -> fido
+        "00010203-0405-0607-0809-0a0b0c0d0e0f": {"name": "Legacy SwissPass"},  # no card_type, non-v4 id
+        "0c000000-0000-4000-8000-00000000d003": {"name": "SwissPass", "card_type": "swisspass"},
+        "0c000000-0000-4000-8000-00000000d004": {"name": "Named", "card_type": "desfire"},
+    }
+    events = [account] + [
+        build.event("card_added", {"card_id": card_id, **extra}, account_id=account_id)
+        for card_id, extra in cards.items()
+    ]
+    db = new_database(tmp_path)
+    apply_in_order(db, events)
+    with db.read() as conn:
+        stored = {card.card_id: card.card_type for card in projections.list_cards(conn, account_id)}
+    assert stored == {
+        "0c000000-0000-4000-8000-00000000d001": "desfire",
+        "0c000000-0000-4000-8000-00000000d002": "fido",
+        # a non-v4 id with no card_type was dictated by the token: a SwissPass
+        "00010203-0405-0607-0809-0a0b0c0d0e0f": "swisspass",
+        "0c000000-0000-4000-8000-00000000d003": "swisspass",
+        "0c000000-0000-4000-8000-00000000d004": "desfire",
+    }
+
+
 # --- acceptance 16: username clash ---------------------------------------------
 
 

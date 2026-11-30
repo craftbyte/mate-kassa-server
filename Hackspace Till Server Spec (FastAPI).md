@@ -68,7 +68,7 @@ This section is the interface between the server and the tills. It appears word 
 | `topup` | Target account | `+amount_cents` | `{"method", "amount_cents", "reference"?}` |
 | `adjustment` | Target account | Any | `{"note"}`; created on the server only |
 | `void` | Account of the target, or null | 0 | `{"target_id", "reason"?}` |
-| `card_added` | Account the card opens | 0 | `{"card_id", "name"}` |
+| `card_added` | Account the card opens | 0 | `{"card_id", "name", "card_type"?, "fido_credential_id"?, "fido_public_key"?}` |
 | `card_removed` | Account of the card | 0 | `{"card_id"}` |
 
 Field rules:
@@ -80,7 +80,8 @@ Field rules:
 - `total_cents` equals the sum of `qty` times `unit_price_cents` over the items.
 - `method`: `cash` or `bank`. A `bank` top-up made on a till carries `reference` (see 2.6).
 - `amount_cents` is greater than 0.
-- `card_id` is a UUID, lowercase with hyphens, of any version. A till makes a new random one each time it writes a member card. A card's `name` is 1 to 40 characters, chosen by the member.
+- `card_id` is a UUID, lowercase with hyphens, of any version. A till makes a new random one each time it writes a DESFire card or a FIDO2 key; a SwissPass carries its own id (its MediumID). A card's `name` is 1 to 40 characters, chosen by the member.
+- `card_type` is the carrier the id was read from: `desfire`, `fido` or `swisspass`. A till honours an id only when it is read from the carrier it was enrolled on, so a card enrolled on one carrier cannot be opened from another — this matters because a SwissPass MediumID is public. It may be absent on events written before the field existed; a node then reads it as `fido` when the fido material is present and `desfire` otherwise. `fido_credential_id` and `fido_public_key` are present only for a FIDO2 key (spec 4.4).
 
 ### 2.4 Projection rules
 

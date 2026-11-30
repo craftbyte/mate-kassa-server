@@ -134,13 +134,15 @@
         "account_id": "01930000-0000-7000-8000-00000000a001",
         "name": "Modra kartica",
         "removed": false,
-        "why": "Added once and never removed."
+        "card_type": "desfire",
+        "why": "Added once and never removed. No card_type on the event, no fido material: a DESFire card."
       },
       {
         "card_id": "0c000000-0000-4000-8000-000000000002",
         "account_id": "01930000-0000-7000-8000-00000000a001",
         "name": "Izgubljena",
         "removed": true,
+        "card_type": "desfire",
         "why": "The card_removed arrived before the card_added; a removal holds whenever it arrives."
       },
       {
@@ -148,6 +150,7 @@
         "account_id": "01930000-0000-7000-8000-00000000a004",
         "name": "Prva",
         "removed": false,
+        "card_type": "desfire",
         "why": "Two card_added name this card; the one with the smaller id (...44) gives the account and the name."
       },
       {
@@ -155,9 +158,10 @@
         "account_id": "01930000-0000-7000-8000-00000000a002",
         "name": "Kljuc",
         "removed": false,
+        "card_type": "fido",
         "fido_credential_id": "Y3JlZGVudGlhbC1pZA",
         "fido_public_key": "pQECAyYgASFYIGm3abcDEF0123456789abcdefABCDEFghijklmnoIlgg",
-        "why": "A FIDO2 key: a read verifies the assertion against this credential id and public key."
+        "why": "A FIDO2 key: card_type is inferred 'fido' from the fido material, and a read verifies the assertion against this credential id and public key."
       }
     ],
     "cards_note": "Card ...04 has a card_removed but no card_added, so it is no card at all. Cards do not change any account entry above."

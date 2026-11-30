@@ -12,6 +12,7 @@ does not know yet therefore still moves the balance by its `amount`.
 
 import json
 import sqlite3
+import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -41,19 +42,20 @@ class Card:
     name: str
     added_at: str
     removed: bool
+    card_type: str = "desfire"  # the carrier: 'desfire', 'fido' or 'swisspass'
     is_key: bool = False  # a FIDO2 security key rather than a DESFire card
 
 
 def list_cards(conn: sqlite3.Connection, account_id: str) -> list[Card]:
     """The account's cards, newest first."""
     rows = conn.execute(
-        "SELECT card_id, account_id, name, added_at, removed, fido_credential_id FROM cards "
-        "WHERE account_id = ? ORDER BY added_at DESC, card_id",
+        "SELECT card_id, account_id, name, added_at, removed, card_type, fido_credential_id "
+        "FROM cards WHERE account_id = ? ORDER BY added_at DESC, card_id",
         (account_id,),
     )
     return [
         Card(row["card_id"], row["account_id"], row["name"], row["added_at"],
-             bool(row["removed"]), row["fido_credential_id"] is not None)
+             bool(row["removed"]), row["card_type"], row["fido_credential_id"] is not None)
         for row in rows
     ]
 
@@ -131,12 +133,32 @@ def _refresh_card(conn: sqlite3.Connection, card_id: str) -> None:
     ).fetchone()
     payload = json.loads(added["payload"])
     conn.execute(
-        "INSERT INTO cards (card_id, account_id, name, added_at, removed, "
-        "fido_credential_id, fido_public_key) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO cards (card_id, account_id, name, added_at, removed, card_type, "
+        "fido_credential_id, fido_public_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (card_id, added["account_id"], payload["name"], added["created_at"],
-         int(removed is not None), payload.get("fido_credential_id"),
+         int(removed is not None), _card_type(payload), payload.get("fido_credential_id"),
          payload.get("fido_public_key")),
     )
+
+
+def _card_type(payload: dict) -> str:
+    """The carrier of a `card_added`, inferring it for events written before the field.
+
+    Older events carry no `card_type`. A key is the one the stored material still
+    tells apart. Otherwise the id itself tells: a till makes a DESFire or FIDO id
+    with `uuid4` (always version 4), while a SwissPass carries its own MediumID,
+    which is not a version-4 UUID -- so a non-v4 id was dictated by the token,
+    which is a SwissPass. New events record `card_type` and skip all of this.
+    """
+    recorded = payload.get("card_type")
+    if recorded in ("desfire", "fido", "swisspass"):
+        return recorded
+    if payload.get("fido_credential_id") is not None:
+        return "fido"
+    try:
+        return "desfire" if uuid.UUID(payload["card_id"]).version == 4 else "swisspass"
+    except (ValueError, KeyError):
+        return "desfire"
 
 
 def _void(conn: sqlite3.Connection, target_id: str) -> set[str]:

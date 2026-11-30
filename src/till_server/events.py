@@ -169,6 +169,11 @@ class CardAdded(TypedDict):
     __pydantic_config__ = _PAYLOAD
     card_id: CardId
     name: CardName
+    # Which carrier the id was read from, so a read on one carrier never opens a
+    # card enrolled on another (spec 4.4). Absent on events written before the
+    # field existed; a reader then falls back to the fido material to tell a key
+    # from a DESFire card. When present it must be one of the known carriers.
+    card_type: NotRequired[Literal["desfire", "fido", "swisspass"]]
     # Present only for a FIDO2 member key: how a till verifies it (spec 4.4).
     fido_credential_id: NotRequired[FidoCredentialId]
     fido_public_key: NotRequired[FidoPublicKey]

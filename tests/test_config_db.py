@@ -69,7 +69,8 @@ def test_migrations_are_applied_once(tmp_path):
         rows = conn.execute("SELECT version, name FROM schema_migrations").fetchall()
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert [tuple(row) for row in rows] == [
-        (1, "0001_initial.sql"), (2, "0002_cards.sql"), (3, "0003_card_fido.sql")
+        (1, "0001_initial.sql"), (2, "0002_cards.sql"), (3, "0003_card_fido.sql"),
+        (4, "0004_card_type.sql"),
     ]
     assert {
         "events", "devices", "locations", "products", "product_barcodes",
