@@ -234,6 +234,51 @@ def test_card_type_is_stored_and_inferred_for_older_events(tmp_path):
     }
 
 
+CARD = "0c000000-0000-4000-8000-0000000000aa"
+
+
+def _card_after(directory, *events) -> bool:
+    """Apply `events` (each a (type, id?) step) for one card and return whether it is removed."""
+    build = EventBuilder("till-x", "kitchen")
+    account = build.account_created("ana")
+    acc = account["account_id"]
+    stored = [account]
+    for kind, event_id in events:
+        payload = {"card_id": CARD} | ({"name": "SwissPass"} if kind == "card_added" else {})
+        stored.append(build.event(kind, payload, account_id=acc, id=event_id))
+    db = new_database(directory)
+    apply_in_order(db, stored)
+    with db.read() as conn:
+        return projections.list_cards(conn, acc)[0].removed
+
+
+def test_a_card_added_after_its_removal_is_active_again(tmp_path):
+    """Re-adding a deleted card revives it (a SwissPass keeps the same MediumID)."""
+    big = lambda n: f"01930001-0000-7000-8000-{n:012d}"  # increasing event ids
+    # add -> remove -> add again: the newest event is an add, so the card is active.
+    assert not _card_after(tmp_path / "revived",
+                           ("card_added", big(1)), ("card_removed", big(2)), ("card_added", big(3)))
+    # add -> remove: the newest event is the removal, so the card is removed.
+    assert _card_after(tmp_path / "gone", ("card_added", big(1)), ("card_removed", big(2)))
+    # A stale or replayed add whose id is below the removal cannot revive the card.
+    assert _card_after(tmp_path / "stale",
+                       ("card_added", big(2)), ("card_removed", big(3)), ("card_added", big(1)))
+
+
+def test_a_card_moves_to_the_account_of_its_newest_add(tmp_path):
+    """A SwissPass keeps its MediumID, so re-enrolling it elsewhere moves it (last writer wins)."""
+    build = EventBuilder("till-x", "kitchen")
+    ana, bor = build.account_created("ana"), build.account_created("bor")
+    add_ana = build.event("card_added", {"card_id": CARD, "name": "Ana"}, account_id=ana["account_id"])
+    add_bor = build.event("card_added", {"card_id": CARD, "name": "Bor"}, account_id=bor["account_id"])
+    db = new_database(tmp_path)
+    apply_in_order(db, [ana, bor, add_ana, add_bor])  # add_bor has the greater id
+    with db.read() as conn:
+        moved = projections.list_cards(conn, bor["account_id"])
+        assert [(c.name, c.removed) for c in moved] == [("Bor", False)]
+        assert projections.list_cards(conn, ana["account_id"]) == []  # no longer ana's
+
+
 # --- acceptance 16: username clash ---------------------------------------------
 
 

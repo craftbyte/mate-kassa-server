@@ -114,13 +114,18 @@ def _card_ids(events: Iterable[Event]) -> set[str]:
 def _refresh_card(conn: sqlite3.Connection, card_id: str) -> None:
     """Recompute one card row from the events that name it (2.4).
 
-    The `card_added` with the smallest id gives the account and the name. Any
-    `card_removed` removes the card for good, also one that arrived first.
+    The most recent event naming the card (greatest id) decides, as everywhere
+    else in the projection: the `card_added` with the greatest id gives the
+    account and the name, so a card can move to another account or be added again
+    after a removal (a SwissPass needs this, as its MediumID is fixed and cannot be
+    rewritten). The card is removed when a `card_removed` has a greater id than that
+    newest `card_added`; a `card_removed` with a smaller id does not remove it (a
+    stale or replayed removal cannot kill a fresh enrolment).
     """
     added = conn.execute(
         "SELECT account_id, created_at, payload FROM events "
         "WHERE json_extract(payload, '$.card_id') = ? AND type = 'card_added' "
-        "ORDER BY id LIMIT 1",
+        "ORDER BY id DESC LIMIT 1",
         (card_id,),
     ).fetchone()
     conn.execute("DELETE FROM cards WHERE card_id = ?", (card_id,))
@@ -128,8 +133,9 @@ def _refresh_card(conn: sqlite3.Connection, card_id: str) -> None:
         return
     removed = conn.execute(
         "SELECT 1 FROM events WHERE json_extract(payload, '$.card_id') = ? "
-        "AND type = 'card_removed' LIMIT 1",
-        (card_id,),
+        "AND type = 'card_removed' AND id > (SELECT max(id) FROM events "
+        "WHERE json_extract(payload, '$.card_id') = ? AND type = 'card_added') LIMIT 1",
+        (card_id, card_id),
     ).fetchone()
     payload = json.loads(added["payload"])
     conn.execute(
