@@ -210,6 +210,8 @@ def test_card_type_is_stored_and_inferred_for_older_events(tmp_path):
             "name": "Key", "fido_credential_id": "Y3JlZA", "fido_public_key": "cHVi",
         },  # no card_type, but fido material -> fido
         "00010203-0405-0607-0809-0a0b0c0d0e0f": {"name": "Legacy SwissPass"},  # no card_type, non-v4 id
+        # A real MediumID with '4' in the version nibble but a non-RFC-4122 variant ('e'): swisspass.
+        "be1044f2-f61c-40d5-eab4-c63ac8d4d816": {"name": "Real SwissPass"},
         "0c000000-0000-4000-8000-00000000d003": {"name": "SwissPass", "card_type": "swisspass"},
         "0c000000-0000-4000-8000-00000000d004": {"name": "Named", "card_type": "desfire"},
     }
@@ -226,6 +228,7 @@ def test_card_type_is_stored_and_inferred_for_older_events(tmp_path):
         "0c000000-0000-4000-8000-00000000d002": "fido",
         # a non-v4 id with no card_type was dictated by the token: a SwissPass
         "00010203-0405-0607-0809-0a0b0c0d0e0f": "swisspass",
+        "be1044f2-f61c-40d5-eab4-c63ac8d4d816": "swisspass",
         "0c000000-0000-4000-8000-00000000d003": "swisspass",
         "0c000000-0000-4000-8000-00000000d004": "desfire",
     }

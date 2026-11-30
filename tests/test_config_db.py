@@ -78,6 +78,36 @@ def test_migrations_are_applied_once(tmp_path):
     } <= tables
 
 
+def test_card_type_migration_backfills_the_carrier_from_the_id(tmp_path):
+    """The 0004 backfill infers the carrier of rows enrolled before `card_type` existed."""
+    migration = Path("src/till_server/migrations/0004_card_type.sql").read_text()
+    conn = sqlite3.connect(tmp_path / "legacy.db")
+    conn.executescript(
+        "CREATE TABLE cards (card_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, name TEXT NOT NULL,"
+        " added_at TEXT NOT NULL, removed INTEGER NOT NULL DEFAULT 0,"
+        " fido_credential_id TEXT, fido_public_key TEXT);"
+    )
+    rows = {
+        "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a80": None,          # a real uuid4 -> desfire
+        "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a81": "cred",        # fido material -> fido
+        "00010203-0405-0607-0809-0a0b0c0d0e0f": None,          # non-v4 id -> swisspass
+        "be1044f2-f61c-40d5-eab4-c63ac8d4d816": None,          # '4' nibble, bad variant -> swisspass
+    }
+    for card_id, cred in rows.items():
+        conn.execute(
+            "INSERT INTO cards (card_id, account_id, name, added_at, fido_credential_id, fido_public_key)"
+            " VALUES (?, 'a', 'n', 't', ?, ?)",
+            (card_id, cred, "pub" if cred else None),
+        )
+    conn.executescript(migration)
+    assert dict(conn.execute("SELECT card_id, card_type FROM cards")) == {
+        "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a80": "desfire",
+        "5f0c2b6e-8a51-4d0e-9b7a-3c1d2e4f6a81": "fido",
+        "00010203-0405-0607-0809-0a0b0c0d0e0f": "swisspass",
+        "be1044f2-f61c-40d5-eab4-c63ac8d4d816": "swisspass",
+    }
+
+
 def test_write_rolls_back_on_error(db):
     with pytest.raises(RuntimeError), db.write() as conn:
         conn.execute("INSERT INTO locations (id, name) VALUES ('bar', 'Bar')")

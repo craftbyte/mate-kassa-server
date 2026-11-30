@@ -146,9 +146,12 @@ def _card_type(payload: dict) -> str:
 
     Older events carry no `card_type`. A key is the one the stored material still
     tells apart. Otherwise the id itself tells: a till makes a DESFire or FIDO id
-    with `uuid4` (always version 4), while a SwissPass carries its own MediumID,
-    which is not a version-4 UUID -- so a non-v4 id was dictated by the token,
-    which is a SwissPass. New events record `card_type` and skip all of this.
+    with `uuid4` (a genuine RFC-4122 version-4 UUID), while a SwissPass carries its
+    own MediumID, which is not -- so an id that is not a real uuid4 was dictated by
+    the token, which is a SwissPass. A MediumID may happen to have '4' in the
+    version nibble; it is the variant that tells them apart, so both are checked
+    (`UUID.version` is None unless the variant is RFC-4122). New events record
+    `card_type` and skip all of this.
     """
     recorded = payload.get("card_type")
     if recorded in ("desfire", "fido", "swisspass"):
@@ -156,9 +159,10 @@ def _card_type(payload: dict) -> str:
     if payload.get("fido_credential_id") is not None:
         return "fido"
     try:
-        return "desfire" if uuid.UUID(payload["card_id"]).version == 4 else "swisspass"
+        token = uuid.UUID(payload["card_id"])
     except (ValueError, KeyError):
         return "desfire"
+    return "desfire" if token.version == 4 and token.variant == uuid.RFC_4122 else "swisspass"
 
 
 def _void(conn: sqlite3.Connection, target_id: str) -> set[str]:
